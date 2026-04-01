@@ -22,7 +22,7 @@ def migrate_messages_table():
             conn.execute(text("ALTER TABLE messages ADD COLUMN channel VARCHAR DEFAULT 'global'"))
             print("Added 'channel' column to messages table.")
 
-        # Add task_id if missing
+        # Add tasit should do thesek_id if missing
         if "task_id" not in column_names:
             conn.execute(text("ALTER TABLE messages ADD COLUMN task_id INTEGER REFERENCES tasks(id)"))
             print("Added 'task_id' column to messages table.")

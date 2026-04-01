@@ -1,0 +1,23 @@
+artifact_path: file:///C:/Users/rajes/synergysphere/synergysphere/mlruns/1/models/m-de6ce0e4f56a43878202c92b6a33157b/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.11.9
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.7.2
+    skops_trusted_types: null
+mlflow_version: 3.10.1
+model_id: m-de6ce0e4f56a43878202c92b6a33157b
+model_size_bytes: 18720
+model_uuid: m-de6ce0e4f56a43878202c92b6a33157b
+prompts: null
+run_id: db7eb5834eff40eb876de02fa24a29d9
+utc_time_created: '2026-04-01 11:19:56.011834'
