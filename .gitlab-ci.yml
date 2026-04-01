@@ -17,7 +17,7 @@ cache:
 # --- Build Stage ---
 build-frontend:
   stage: build
-  image: node:18-alpine
+  image: node:20-alpine
   script:
     - echo "Building Frontend Client..."
     - npm install
@@ -44,7 +44,7 @@ build-backend:
 # --- Test Stage ---
 test-frontend:
   stage: test
-  image: node:18-alpine
+  image: node:20-alpine
   dependencies:
     - build-frontend
   script:
