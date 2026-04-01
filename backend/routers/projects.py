@@ -130,19 +130,41 @@ def create_project(project: schemas.ProjectCreate, db: Session = Depends(databas
 
 @router.get("/", response_model=List[schemas.ProjectDisplay])
 def get_user_projects(db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
-    user_projects = db.query(models.Project).join(models.ProjectMember).filter(
+    user_projects = db.query(models.Project, models.ProjectMember.role).join(models.ProjectMember).filter(
         models.ProjectMember.user_id == current_user.id,
         models.Project.company_id == current_user.company_id
     ).all()
-    return user_projects
+    
+    result = []
+    for project, role in user_projects:
+        project_dict = {
+            "id": project.id,
+            "name": project.name,
+            "description": project.description,
+            "company_id": project.company_id,
+            "created_at": project.created_at,
+            "user_role": role
+        }
+        result.append(project_dict)
+        
+    return result
 
 @router.get("/{project_id}", response_model=schemas.ProjectDisplay)
 def get_project(project_id: int, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
-    auth.ensure_project_permission(project_id, current_user, db, "read")
+    project_member = auth.ensure_project_permission(project_id, current_user, db, "read")
     project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
-    return project
+        
+    project_dict = {
+        "id": project.id,
+        "name": project.name,
+        "description": project.description,
+        "company_id": project.company_id,
+        "created_at": project.created_at,
+        "user_role": project_member.role
+    }
+    return project_dict
 
 @router.delete("/{project_id}")
 def delete_project(project_id: int, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):

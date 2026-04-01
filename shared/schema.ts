@@ -1,82 +1,69 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, boolean, date } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, boolean, date, serial } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   email: text("email").notNull().unique(),
-  password: text("password").notNull(),
-  fullName: text("full_name").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  password: text("password_hash").notNull(),
+  accountType: text("account_type").default("work"),
+  companyId: integer("company_id"),
+  isCompanyAdmin: boolean("is_company_admin").default(false),
+  needsPasswordChange: boolean("needs_password_change").default(false),
 });
 
 export const projects = pgTable("projects", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
-  ownerId: varchar("owner_id").references(() => users.id).notNull(),
-  icon: text("icon").default("fas fa-folder"),
-  status: text("status").default("active"),
-  startDate: date("start_date"),
-  dueDate: date("due_date"),
+  companyId: integer("company_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const projectMembers = pgTable("project_members", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  projectId: varchar("project_id").references(() => projects.id, { onDelete: "cascade" }).notNull(),
-  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
-  role: text("role").default("member"),
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }).notNull(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  role: text("role").default("employee"),
   joinedAt: timestamp("joined_at").defaultNow().notNull(),
 });
 
 export const tasks = pgTable("tasks", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description"),
-  projectId: varchar("project_id").references(() => projects.id, { onDelete: "cascade" }).notNull(),
-  assigneeId: varchar("assignee_id").references(() => users.id),
-  status: text("status").default("to-do"), // to-do, in-progress, done
-  priority: text("priority").default("medium"), // low, medium, high
-  tags: text("tags").array().default(sql`'{}'::text[]`),
-  dueDate: date("due_date"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-export const taskComments = pgTable("task_comments", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  taskId: varchar("task_id").references(() => tasks.id, { onDelete: "cascade" }).notNull(),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  content: text("content").notNull(),
+  projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }).notNull(),
+  parentId: integer("parent_id"),
+  status: text("status").default("todo"),
+  priority: text("priority").default("medium"),
+  deadline: timestamp("deadline"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const discussions = pgTable("discussions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  projectId: varchar("project_id").references(() => projects.id, { onDelete: "cascade" }).notNull(),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  title: text("title").notNull(),
+export const taskAssignees = pgTable("task_assignees", {
+  taskId: integer("task_id").references(() => tasks.id, { onDelete: "cascade" }).notNull(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+});
+
+export const discussions = pgTable("messages", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }).notNull(),
+  taskId: integer("task_id").references(() => tasks.id, { onDelete: "cascade" }),
+  userId: integer("sender_id").references(() => users.id).notNull(),
   content: text("content").notNull(),
+  channel: text("channel").default("global"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
-  ownedProjects: many(projects),
   projectMemberships: many(projectMembers),
-  assignedTasks: many(tasks),
-  taskComments: many(taskComments),
   discussions: many(discussions),
 }));
 
-export const projectsRelations = relations(projects, ({ one, many }) => ({
-  owner: one(users, {
-    fields: [projects.ownerId],
-    references: [users.id],
-  }),
+export const projectsRelations = relations(projects, ({ many }) => ({
   members: many(projectMembers),
   tasks: many(tasks),
   discussions: many(discussions),
@@ -93,26 +80,10 @@ export const projectMembersRelations = relations(projectMembers, ({ one }) => ({
   }),
 }));
 
-export const tasksRelations = relations(tasks, ({ one, many }) => ({
+export const tasksRelations = relations(tasks, ({ one }) => ({
   project: one(projects, {
     fields: [tasks.projectId],
     references: [projects.id],
-  }),
-  assignee: one(users, {
-    fields: [tasks.assigneeId],
-    references: [users.id],
-  }),
-  comments: many(taskComments),
-}));
-
-export const taskCommentsRelations = relations(taskComments, ({ one }) => ({
-  task: one(tasks, {
-    fields: [taskComments.taskId],
-    references: [tasks.id],
-  }),
-  user: one(users, {
-    fields: [taskComments.userId],
-    references: [users.id],
   }),
 }));
 
@@ -129,8 +100,7 @@ export const discussionsRelations = relations(discussions, ({ one }) => ({
 
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
-  createdAt: true,
+  id: true
 });
 
 export const insertProjectSchema = createInsertSchema(projects).omit({
@@ -139,12 +109,6 @@ export const insertProjectSchema = createInsertSchema(projects).omit({
 });
 
 export const insertTaskSchema = createInsertSchema(tasks).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertTaskCommentSchema = createInsertSchema(taskComments).omit({
   id: true,
   createdAt: true,
 });
@@ -162,7 +126,5 @@ export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type ProjectMember = typeof projectMembers.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
-export type TaskComment = typeof taskComments.$inferSelect;
-export type InsertTaskComment = z.infer<typeof insertTaskCommentSchema>;
 export type Discussion = typeof discussions.$inferSelect;
 export type InsertDiscussion = z.infer<typeof insertDiscussionSchema>;

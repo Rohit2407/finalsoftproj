@@ -80,6 +80,7 @@ class ProjectDisplay(ProjectBase):
     id: int
     company_id: Optional[int] = None
     created_at: datetime
+    user_role: Optional[RoleEnum] = None
     class Config:
         from_attributes = True
 

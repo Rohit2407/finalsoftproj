@@ -83,7 +83,7 @@ export function Team() {
             >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gradient-to-tr from-violet-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0">
-                  {member.username.substring(0, 2).toUpperCase()}
+                  {(member.username || "??").substring(0, 2).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-foreground text-sm truncate group-hover:text-primary transition-colors">

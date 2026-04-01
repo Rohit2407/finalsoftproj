@@ -20,9 +20,10 @@ interface Task {
   status: "todo" | "in_progress" | "done";
   priority: "low" | "medium" | "high";
   deadline?: string;
-  project_id: number;
-  assignee_id?: number;
-  created_at: string;
+  projectId: number;
+  parentId?: number;
+  assigneeId?: number;
+  createdAt: string;
 }
 
 function getPriorityStyle(priority: string) {
@@ -90,7 +91,7 @@ export function Tasks() {
   const { user } = useAuth();
   
   const { data: tasks, isLoading } = useQuery({
-    queryKey: ["/users/me/tasks"],
+    queryKey: ["/user/tasks"],
     enabled: !!user,
   });
 
@@ -145,8 +146,32 @@ export function Tasks() {
           {todoTasks.length === 0 ? (
             <p className="text-xs text-muted-foreground text-center py-6">No tasks to do</p>
           ) : (
-            todoTasks.map(task => <TaskItem key={task.id} task={task} />)
+            todoTasks.filter(t => !t.parentId).map(task => (
+              <div key={task.id} className="space-y-2">
+                <TaskItem task={task} />
+                {todoTasks.filter(t => t.parentId === task.id).map(subtask => (
+                  <div key={subtask.id} className="pl-6 relative">
+                    <div className="absolute left-3 top-0 bottom-6 w-px bg-border/50" />
+                    <div className="absolute left-3 top-6 w-3 h-px bg-border/50" />
+                    <TaskItem task={subtask} />
+                  </div>
+                ))}
+              </div>
+            ))
           )}
+          {/* Also render subtasks that are in this column but whose parent is NOT in this column */}
+          {todoTasks
+            .filter(task => {
+               if (!task.parentId) return false;
+               const parent = taskList.find(t => t.id === task.parentId);
+               return parent && parent.status !== "todo";
+            })
+            .map(subtask => (
+              <div key={subtask.id} className="pl-6 relative opacity-80">
+                 <div className="absolute left-0 top-3 text-[9px] font-bold text-muted-foreground bg-secondary px-1 rounded -rotate-90 origin-top-left translate-y-full translate-x-1 border border-border/50 hidden md:block">SUB</div>
+                 <TaskItem task={subtask} />
+              </div>
+            ))}
         </div>
 
         {/* In Progress */}
@@ -160,8 +185,32 @@ export function Tasks() {
           {inProgressTasks.length === 0 ? (
             <p className="text-xs text-muted-foreground text-center py-6">No tasks in progress</p>
           ) : (
-            inProgressTasks.map(task => <TaskItem key={task.id} task={task} />)
+            inProgressTasks.filter(t => !t.parentId).map(task => (
+              <div key={task.id} className="space-y-2">
+                <TaskItem task={task} />
+                {inProgressTasks.filter(t => t.parentId === task.id).map(subtask => (
+                  <div key={subtask.id} className="pl-6 relative">
+                    <div className="absolute left-3 top-0 bottom-6 w-px bg-border/50" />
+                    <div className="absolute left-3 top-6 w-3 h-px bg-border/50" />
+                    <TaskItem task={subtask} />
+                  </div>
+                ))}
+              </div>
+            ))
           )}
+          {/* Also render subtasks that are in this column but whose parent is NOT in this column */}
+          {inProgressTasks
+            .filter(task => {
+               if (!task.parentId) return false;
+               const parent = taskList.find(t => t.id === task.parentId);
+               return parent && parent.status !== "in_progress";
+            })
+            .map(subtask => (
+              <div key={subtask.id} className="pl-6 relative opacity-80">
+                 <div className="absolute left-0 top-3 text-[9px] font-bold text-muted-foreground bg-secondary px-1 rounded -rotate-90 origin-top-left translate-y-full translate-x-1 border border-border/50 hidden md:block">SUB</div>
+                 <TaskItem task={subtask} />
+              </div>
+            ))}
         </div>
 
         {/* Done */}
@@ -175,8 +224,32 @@ export function Tasks() {
           {doneTasks.length === 0 ? (
             <p className="text-xs text-muted-foreground text-center py-6">No completed tasks</p>
           ) : (
-            doneTasks.map(task => <TaskItem key={task.id} task={task} />)
+            doneTasks.filter(t => !t.parentId).map(task => (
+              <div key={task.id} className="space-y-2">
+                <TaskItem task={task} />
+                {doneTasks.filter(t => t.parentId === task.id).map(subtask => (
+                  <div key={subtask.id} className="pl-6 relative">
+                    <div className="absolute left-3 top-0 bottom-6 w-px bg-border/50" />
+                    <div className="absolute left-3 top-6 w-3 h-px bg-border/50" />
+                    <TaskItem task={subtask} />
+                  </div>
+                ))}
+              </div>
+            ))
           )}
+          {/* Also render subtasks that are in this column but whose parent is NOT in this column */}
+          {doneTasks
+            .filter(task => {
+               if (!task.parentId) return false;
+               const parent = taskList.find(t => t.id === task.parentId);
+               return parent && parent.status !== "done";
+            })
+            .map(subtask => (
+              <div key={subtask.id} className="pl-6 relative opacity-80">
+                 <div className="absolute left-0 top-3 text-[9px] font-bold text-muted-foreground bg-secondary px-1 rounded -rotate-90 origin-top-left translate-y-full translate-x-1 border border-border/50 hidden md:block">SUB</div>
+                 <TaskItem task={subtask} />
+              </div>
+            ))}
         </div>
       </div>
     </motion.div>

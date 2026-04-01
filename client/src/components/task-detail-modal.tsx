@@ -47,7 +47,7 @@ export function TaskDetailModal({ taskId, projectId, open, onClose, onUpdate }: 
   });
 
   const updateTaskMutation = useMutation({
-    mutationFn: (updates: any) => apiRequest("PUT", `/projects/${projectId}/tasks/${taskId}`, updates),
+    mutationFn: (updates: any) => apiRequest("PATCH", `/tasks/${taskId}`, updates),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/projects/${projectId}/tasks/`] });
       onUpdate?.("Task updated successfully");
@@ -62,7 +62,7 @@ export function TaskDetailModal({ taskId, projectId, open, onClose, onUpdate }: 
     },
   });
 
-  const task = (tasks as any[])?.find((t: any) => t.id === Number(taskId));
+  const task = Array.isArray(tasks) ? tasks.find((t: any) => t.id === Number(taskId)) : undefined;
 
   useEffect(() => {
     if (task) {
@@ -139,15 +139,15 @@ export function TaskDetailModal({ taskId, projectId, open, onClose, onUpdate }: 
               <div>
                 <label className="block text-sm font-medium text-foreground mb-2">Assignees</label>
                 <div className="flex flex-wrap gap-2 p-3 bg-secondary/30 rounded-xl border border-border min-h-[44px]">
-                  {(members as any[])?.map((m: any) => (
-                    <label key={m.user_id} className="flex items-center gap-1.5 cursor-pointer group">
+                  {Array.isArray(members) && members.map((m: any) => (
+                    <label key={m.userId} className="flex items-center gap-1.5 cursor-pointer group">
                       <input
                         type="checkbox"
-                        checked={formData.assignee_ids.includes(m.user_id)}
+                        checked={formData.assignee_ids.includes(m.userId)}
                         onChange={(e) => {
                           const ids = e.target.checked
-                            ? [...formData.assignee_ids, m.user_id]
-                            : formData.assignee_ids.filter(id => id !== m.user_id);
+                            ? [...formData.assignee_ids, m.userId]
+                            : formData.assignee_ids.filter(id => id !== m.userId);
                           setFormData({ ...formData, assignee_ids: ids });
                         }}
                         className="w-3.5 h-3.5 rounded border-border text-indigo-600 focus:ring-indigo-600/20"
@@ -242,12 +242,12 @@ export function TaskDetailModal({ taskId, projectId, open, onClose, onUpdate }: 
               </h4>
               
               <div className="space-y-4 max-h-60 overflow-y-auto mb-4 pr-1">
-                {(comments as any[])?.length > 0 ? (
-                  (comments as any[]).map((comment: any) => (
+                {Array.isArray(comments) && comments.length > 0 ? (
+                  comments.map((comment: any) => (
                     <div key={comment.id} className="flex gap-3">
                       <Avatar className="w-9 h-9 rounded-xl shadow-sm border border-border/50 shrink-0">
                         <AvatarFallback className="text-[11px] bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-bold">
-                          {comment.sender?.username?.substring(0, 2).toUpperCase() || "??"}
+                          {(comment.user?.username || "??").substring(0, 2).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1 min-w-0">
@@ -255,8 +255,8 @@ export function TaskDetailModal({ taskId, projectId, open, onClose, onUpdate }: 
                           <p className="text-sm text-foreground leading-relaxed">{comment.content}</p>
                         </div>
                         <div className="flex items-center gap-2 mt-1.5 px-1">
-                          <span className="text-[10px] font-bold text-foreground">{comment.sender?.username}</span>
-                          <span className="text-[10px] text-muted-foreground opacity-60">• {format(new Date(comment.created_at), "MMM dd, h:mm a")}</span>
+                          <span className="text-[10px] font-bold text-foreground">{comment.user?.username || "Unknown"}</span>
+                          <span className="text-[10px] text-muted-foreground opacity-60">• {format(new Date(comment.createdAt || Date.now()), "MMM dd, h:mm a")}</span>
                         </div>
                       </div>
                     </div>

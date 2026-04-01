@@ -7,7 +7,7 @@ interface Project {
   id: number;
   name: string;
   description?: string;
-  created_at: string;
+  createdAt: string;
 }
 
 const gradients = [
@@ -42,7 +42,7 @@ export function ProjectCard({ project }: { project: Project }) {
           <div className="flex items-center justify-between pt-2 border-t border-border">
             <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
               <Calendar className="w-3 h-3" />
-              <span>{format(new Date(project.created_at), "MMM dd, yyyy")}</span>
+              <span>{format(new Date(project.createdAt), "MMM dd, yyyy")}</span>
             </div>
             <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
               <Users className="w-3 h-3" />

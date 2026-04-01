@@ -21,6 +21,7 @@ import { Dashboard } from "@/pages/dashboard";
 import ProjectDetail from "@/pages/project-detail";
 import { Tasks } from "@/pages/tasks";
 import { Team } from "@/pages/team";
+import { StakeholderDashboard } from "@/pages/stakeholder-dashboard";
 import NotFound from "@/pages/not-found";
 
 // 👇 import the theme toggle component
@@ -34,7 +35,7 @@ function AppHeader() {
   if (!user) return null;
 
   const getInitials = (name: string) => {
-    return name
+    return (name || "??")
       .split(" ")
       .map((n) => n[0])
       .join("")
@@ -57,11 +58,17 @@ function AppHeader() {
             </div>
 
             <nav className="hidden md:flex items-center gap-1">
-              {[
-                { href: "/dashboard", label: "Projects" },
-                { href: "/tasks", label: "My Tasks" },
-                { href: "/team", label: "Team" },
-              ].map((link) => (
+              {(user.isStakeholderOnly 
+                ? [
+                    { href: "/stakeholder-dashboard", label: "Stakeholder" },
+                  ]
+                : [
+                    { href: "/dashboard", label: "Projects" },
+                    { href: "/stakeholder-dashboard", label: "Stakeholder" },
+                    { href: "/tasks", label: "My Tasks" },
+                    { href: "/team", label: "Team" },
+                  ]
+              ).map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -172,7 +179,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/login">
-        {user ? <Redirect to="/dashboard" /> : <Login />}
+        {user ? <Redirect to={user.isStakeholderOnly ? "/stakeholder-dashboard" : "/dashboard"} /> : <Login />}
       </Route>
       <Route path="/dashboard">
         <ProtectedRoute component={Dashboard} />
@@ -186,8 +193,11 @@ function Router() {
       <Route path="/team">
         <ProtectedRoute component={Team} />
       </Route>
+      <Route path="/stakeholder-dashboard">
+        <ProtectedRoute component={StakeholderDashboard} />
+      </Route>
       <Route path="/">
-        {user ? <Redirect to="/dashboard" /> : <Redirect to="/login" />}
+        {user ? <Redirect to={user.isStakeholderOnly ? "/stakeholder-dashboard" : "/dashboard"} /> : <Redirect to="/login" />}
       </Route>
       <Route component={NotFound} />
     </Switch>

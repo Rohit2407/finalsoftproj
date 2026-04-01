@@ -99,7 +99,7 @@ export default function ProjectDetail() {
           showNotification("Task updated", "info");
           break;
         case "MESSAGE_CREATED":
-          if (lastMessage.data.project_id.toString() === projectId && 
+          if (lastMessage.data.projectId.toString() === projectId && 
               lastMessage.data.channel === selectedChannel) {
             refetchComments();
           }
@@ -119,7 +119,7 @@ export default function ProjectDetail() {
   const handleBackClick = () => setLocation("/dashboard");
   const handleTaskClick = (taskId: string) => setSelectedTaskId(taskId);
 
-  const currentMember = (members as any[])?.find((m: any) => m.user_id === user?.id);
+  const currentMember = (members as any[])?.find((m: any) => m.userId === user?.id);
   const currentRole = currentMember?.role || "stakeholder";
 
   const canManageMembers = currentRole === "manager";
@@ -135,12 +135,12 @@ export default function ProjectDetail() {
   }, [currentRole]);
 
   const tasksByStatus = {
-    "todo": (tasks as any[])?.filter((task: any) => task.status === "todo") || [],
-    "in_progress": (tasks as any[])?.filter((task: any) => task.status === "in_progress") || [],
-    "done": (tasks as any[])?.filter((task: any) => task.status === "done") || [],
+    "todo": Array.isArray(tasks) ? tasks.filter((task: any) => task.status === "todo") : [],
+    "in_progress": Array.isArray(tasks) ? tasks.filter((task: any) => task.status === "in_progress") : [],
+    "done": Array.isArray(tasks) ? tasks.filter((task: any) => task.status === "done") : [],
   };
 
-  const totalTasks = (tasks as any[])?.length || 0;
+  const totalTasks = Array.isArray(tasks) ? tasks.length : 0;
   const completedTasks = tasksByStatus.done.length;
   const progressPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
@@ -164,62 +164,7 @@ export default function ProjectDetail() {
 
   return (
     <>
-      {/* Password Change Overlay */}
-      <AnimatePresence>
-        {user?.needs_password_change && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-background/80 backdrop-blur-md flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="bg-card border border-border p-8 rounded-3xl shadow-2xl max-w-md w-full text-center"
-            >
-              <div className="w-16 h-16 bg-amber-500/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                <LockIcon className="w-8 h-8 text-amber-500" />
-              </div>
-              <h2 className="text-2xl font-bold text-foreground mb-2">Secure Your Account</h2>
-              <p className="text-muted-foreground text-sm mb-8">
-                Your manager has provided temporary credentials. Please set a new password to continue.
-              </p>
-              <form 
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const pass = (e.currentTarget.elements.namedItem("new-password") as HTMLInputElement).value;
-                  if (pass.length < 6) return showNotification("Password must be at least 6 characters", "error");
-                  try {
-                    await changePassword(pass);
-                    showNotification("Password updated successfully!", "success");
-                  } catch (err: any) {
-                    showNotification(err.message || "Failed to update password", "error");
-                  }
-                }}
-                className="space-y-4 text-left"
-              >
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5 px-1">New Password</label>
-                  <input
-                    name="new-password"
-                    type="password"
-                    placeholder="••••••••"
-                    required
-                    className="w-full bg-secondary/50 border border-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-                  />
-                </div>
-                <Button 
-                  type="submit"
-                  className="w-full h-11 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white rounded-xl shadow-lg shadow-indigo-500/25 transition-all active:scale-95"
-                >
-                  Update & Continue
-                </Button>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Main Container */}
 
       <motion.div 
         initial="hidden" 
@@ -277,7 +222,7 @@ export default function ProjectDetail() {
           {[
             { label: "Completed", value: `${completedTasks}`, color: "text-blue-500", icon: CheckCircle2 },
             { label: "Total Tasks", value: `${totalTasks}`, color: "text-violet-500", icon: FileText },
-            { label: "Team Members", value: `${(members as any[])?.length || 0}`, color: "text-emerald-500", icon: Users },
+            { label: "Team Members", value: `${Array.isArray(members) ? members.length : 0}`, color: "text-emerald-500", icon: Users },
             { label: "Current Role", value: currentRole.replace("_", " "), color: "text-amber-500", icon: Shield },
           ].map((stat) => (
             <div key={stat.label} className="bg-card border border-border rounded-xl p-4 shadow-sm relative overflow-hidden group">
@@ -297,27 +242,33 @@ export default function ProjectDetail() {
 
         {/* Tabs */}
         <motion.div variants={fadeIn}>
-          <Tabs defaultValue="tasks" className="space-y-5">
-            <TabsList className="grid w-full grid-cols-5 bg-card border border-border p-1 rounded-xl h-auto">
-              <TabsTrigger value="tasks" className="rounded-lg text-xs py-2 data-[state=active]:bg-blue-500 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
-                <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" /> Tasks
-              </TabsTrigger>
+          <Tabs defaultValue={currentRole === "stakeholder" ? "discussion" : "tasks"} className="space-y-5">
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 bg-card border border-border p-1 rounded-xl h-auto">
+              {currentRole !== "stakeholder" && (
+                <TabsTrigger value="tasks" className="rounded-lg text-xs py-2 data-[state=active]:bg-blue-500 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" /> Tasks
+                </TabsTrigger>
+              )}
               <TabsTrigger value="discussion" className="rounded-lg text-xs py-2 data-[state=active]:bg-violet-500 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
                 <MessageSquare className="w-3.5 h-3.5 mr-1.5" /> Chat
               </TabsTrigger>
               <TabsTrigger value="team" className="rounded-lg text-xs py-2 data-[state=active]:bg-emerald-500 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
                 <Users className="w-3.5 h-3.5 mr-1.5" /> Team
               </TabsTrigger>
-              <TabsTrigger value="activity" className="rounded-lg text-xs py-2 data-[state=active]:bg-amber-500 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
-                <BarChart3 className="w-3.5 h-3.5 mr-1.5" /> Activity
-              </TabsTrigger>
-              <TabsTrigger value="files" className="rounded-lg text-xs py-2 data-[state=active]:bg-slate-500 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
-                <FileText className="w-3.5 h-3.5 mr-1.5" /> Files
-              </TabsTrigger>
+              {currentRole !== "stakeholder" && (
+                <>
+                  <TabsTrigger value="activity" className="rounded-lg text-xs py-2 data-[state=active]:bg-amber-500 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
+                    <BarChart3 className="w-3.5 h-3.5 mr-1.5" /> Activity
+                  </TabsTrigger>
+                  <TabsTrigger value="files" className="rounded-lg text-xs py-2 data-[state=active]:bg-slate-500 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
+                    <FileText className="w-3.5 h-3.5 mr-1.5" /> Files
+                  </TabsTrigger>
+                </>
+              )}
             </TabsList>
 
-            {/* ─── Tasks Tab ─── */}
-            <TabsContent value="tasks" className="space-y-5">
+            {currentRole !== "stakeholder" && (
+              <TabsContent value="tasks" className="space-y-5">
               <div className="flex justify-between items-center">
                 <h3 className="text-lg font-bold text-foreground">Project Tasks</h3>
                 {canManageWork && (
@@ -356,9 +307,36 @@ export default function ProjectDetail() {
                         </span>
                       </div>
                       <div className="space-y-2.5">
-                        {tasksByStatus[col.id as keyof typeof tasksByStatus].map((task: any) => (
-                          <TaskCard key={task.id} task={task} onClick={() => handleTaskClick(task.id)} />
+                        {tasksByStatus[col.id as keyof typeof tasksByStatus]
+                          .filter((task: any) => !task.parentId)
+                          .map((task: any) => (
+                          <div key={task.id} className="space-y-2">
+                            <TaskCard task={task} onClick={() => handleTaskClick(task.id)} />
+                            {/* Render sub-tasks for this parent if they exist AND are in the same status column (or we could just show all subtasks under the parent regardless of status if they belong to this parent, but standard Kanban shows tasks in their respective status columns. Let's assume subtasks move independently for now, in which case we show subtasks in THIS column that belong to THIS parent, or we show all subtasks of this parent here. Actually, if a parent is in "todo", and a subtask is "in_progress", where does it go? Let's just render subtasks under their parent IN THE COLUMN THE SUBTASK IS IN. Or just render subtasks independently if they are in this column, but indent them. ) */}
+                            {tasksByStatus[col.id as keyof typeof tasksByStatus]
+                              .filter((subtask: any) => subtask.parentId === task.id)
+                              .map((subtask: any) => (
+                                <div key={subtask.id} className="pl-6 relative">
+                                  <div className="absolute left-3 top-0 bottom-6 w-px bg-border/50" />
+                                  <div className="absolute left-3 top-6 w-3 h-px bg-border/50" />
+                                  <TaskCard task={subtask} onClick={() => handleTaskClick(subtask.id)} />
+                                </div>
+                              ))}
+                          </div>
                         ))}
+                        {/* Also render subtasks that are in this column but whose parent is NOT in this column */}
+                        {tasksByStatus[col.id as keyof typeof tasksByStatus]
+                          .filter((task: any) => {
+                             if (!task.parentId) return false;
+                             const parent = (tasks as any[]).find(t => t.id === task.parentId);
+                             return parent && parent.status !== col.id;
+                          })
+                          .map((subtask: any) => (
+                            <div key={subtask.id} className="pl-6 relative opacity-80">
+                               <div className="absolute left-0 top-3 text-[9px] font-bold text-muted-foreground bg-secondary px-1 rounded -rotate-90 origin-top-left translate-y-full translate-x-1 border border-border/50 hidden md:block">SUB</div>
+                               <TaskCard task={subtask} onClick={() => handleTaskClick(subtask.id)} />
+                            </div>
+                          ))}
                         {tasksByStatus[col.id as keyof typeof tasksByStatus].length === 0 && (
                           <div className="text-center py-8 border-2 border-dashed border-border rounded-xl opacity-30">
                             <p className="text-[10px] font-medium uppercase">No tasks</p>
@@ -385,6 +363,7 @@ export default function ProjectDetail() {
                 </div>
               )}
             </TabsContent>
+            )}
 
             <TabsContent value="discussion" className="space-y-5">
               <div className="bg-card border border-border rounded-2xl flex flex-col h-[600px] overflow-hidden shadow-sm">
@@ -432,7 +411,7 @@ export default function ProjectDetail() {
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                  {(!comments || (comments as any[]).length === 0) ? (
+                  {(!Array.isArray(comments) || comments.length === 0) ? (
                     <div className="text-center py-20">
                       <div className="w-12 h-12 bg-secondary/50 rounded-full flex items-center justify-center mx-auto mb-4">
                         <MessageSquare className="w-6 h-6 text-muted-foreground opacity-50" />
@@ -441,21 +420,21 @@ export default function ProjectDetail() {
                     </div>
                   ) : (
                     (comments as any[]).map((comment: any) => (
-                      <div key={comment.id} className={`flex gap-3 ${comment.sender_id === user?.id ? 'flex-row-reverse' : ''}`}>
+                      <div key={comment.id} className={`flex gap-3 ${comment.userId === user?.id ? 'flex-row-reverse' : ''}`}>
                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-white text-[11px] font-bold shrink-0 shadow-sm ${
-                          comment.sender_id === user?.id 
+                          comment.userId === user?.id 
                             ? 'bg-gradient-to-tr from-blue-500 to-indigo-500' 
                             : 'bg-gradient-to-tr from-violet-500 to-purple-500'
                         }`}>
-                          {comment.sender.username.substring(0, 2).toUpperCase()}
+                          {(comment.user?.username || "??").substring(0, 2).toUpperCase()}
                         </div>
                         <div className={`max-w-[75%] space-y-1`}>
-                          <div className={`flex items-center gap-2 ${comment.sender_id === user?.id ? 'justify-end' : ''}`}>
-                            <span className="font-bold text-foreground text-[10px]">{comment.sender.username}</span>
-                            <span className="text-[9px] text-muted-foreground opacity-60">{new Date(comment.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          <div className={`flex items-center gap-2 ${comment.userId === user?.id ? 'justify-end' : ''}`}>
+                            <span className="font-bold text-foreground text-[10px]">{comment.user?.username || "Unknown"}</span>
+                            <span className="text-[9px] text-muted-foreground opacity-60">{new Date(comment.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                           </div>
                           <div className={`p-3.5 shadow-sm border border-border/40 ${
-                            comment.sender_id === user?.id 
+                            comment.userId === user?.id 
                               ? 'bg-blue-600 text-white rounded-2xl rounded-tr-sm' 
                               : 'bg-secondary/80 text-foreground rounded-2xl rounded-tl-sm'
                           }`}>
@@ -488,6 +467,7 @@ export default function ProjectDetail() {
               </div>
             </TabsContent>
 
+            {currentRole !== "stakeholder" && (
             <TabsContent value="activity">
               <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
                 <div className="p-5 border-b border-border bg-secondary/10">
@@ -498,7 +478,7 @@ export default function ProjectDetail() {
                 </div>
 
                 <div className="p-5 overflow-y-auto max-h-[500px]">
-                  {(!activityLogs || (activityLogs as any[]).length === 0) ? (
+                  {(!Array.isArray(activityLogs) || activityLogs.length === 0) ? (
                     <div className="text-center py-20 opacity-50">
                       <BarChart3 className="w-10 h-10 mx-auto mb-2" />
                       <p className="text-sm font-medium">Awaiting first logs...</p>
@@ -510,9 +490,9 @@ export default function ProjectDetail() {
                           <div className="w-2 h-2 mt-2 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)] shrink-0" />
                           <div className="flex-1 min-w-0">
                             <p className="text-xs text-foreground leading-snug">
-                              <span className="font-bold">{log.user.username}</span> <span className="text-muted-foreground">{log.action.toLowerCase()}</span>
+                              <span className="font-bold">{log.user?.username || "System"}</span> <span className="text-muted-foreground">{log.action?.toLowerCase() || log.action}</span>
                             </p>
-                            <p className="text-[10px] font-bold text-muted-foreground/60 mt-1 uppercase">{new Date(log.created_at).toLocaleString()}</p>
+                            <p className="text-[10px] font-bold text-muted-foreground/60 mt-1 uppercase">{new Date(log.createdAt || Date.now()).toLocaleString()}</p>
                           </div>
                         </div>
                       ))}
@@ -521,6 +501,7 @@ export default function ProjectDetail() {
                 </div>
               </div>
             </TabsContent>
+            )}
 
             <TabsContent value="team" className="space-y-5">
               <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
@@ -552,20 +533,20 @@ export default function ProjectDetail() {
                 </div>
 
                 <div className="p-5">
-                  {(members as any[])?.length > 0 ? (
+                  {Array.isArray(members) && members.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {(members as any[]).map((member: any) => (
                         <div key={member.id} className="bg-secondary/40 border border-border/50 rounded-2xl p-4 flex items-center gap-4 group hover:border-emerald-500/30 transition-all hover:bg-secondary/60">
                           <div className="w-12 h-12 bg-gradient-to-tr from-emerald-500 to-teal-500 text-white rounded-full flex items-center justify-center text-sm font-bold shadow-lg shadow-emerald-500/10">
-                            {member.user?.username?.substring(0, 2).toUpperCase() || "U"}
+                            {(member.user?.username || "U").substring(0, 2).toUpperCase()}
                           </div>
                           <div className="flex-1 min-w-0">
                             <h4 className="font-bold text-foreground text-sm truncate">{member.user?.username}</h4>
                             <div className="flex items-center gap-2 mt-1">
-                              {canManageMembers && member.user_id !== user?.id ? (
+                              {canManageMembers && member.userId !== user?.id ? (
                                 <select
                                   value={member.role}
-                                  onChange={(e) => updateRoleMutation.mutate({ userId: member.user_id, role: e.target.value })}
+                                  onChange={(e) => updateRoleMutation.mutate({ userId: member.userId, role: e.target.value })}
                                   disabled={updateRoleMutation.isPending}
                                   className="bg-secondary px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground focus:ring-0 cursor-pointer outline-none border border-border/50"
                                 >
@@ -584,7 +565,7 @@ export default function ProjectDetail() {
                                     ? 'bg-slate-500/10 text-slate-600 border-slate-500/20'
                                     : 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
                                 }`}>
-                                  {member.role.replace("_", " ")}
+                                  {(member.role || "employee").replace("_", " ")}
                                 </span>
                               )}
                             </div>
@@ -602,6 +583,7 @@ export default function ProjectDetail() {
               </div>
             </TabsContent>
 
+            {currentRole !== "stakeholder" && (
             <TabsContent value="files" className="space-y-5">
               <div className="text-center py-32 bg-secondary/10 rounded-3xl border border-dashed border-border opacity-60">
                 <FileText className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
@@ -609,6 +591,7 @@ export default function ProjectDetail() {
                 <p className="text-muted-foreground text-sm max-w-xs mx-auto">FileSystem module integration is pending deployment in this workspace.</p>
               </div>
             </TabsContent>
+            )}
           </Tabs>
         </motion.div>
       </motion.div>

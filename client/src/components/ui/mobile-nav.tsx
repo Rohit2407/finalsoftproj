@@ -1,14 +1,19 @@
-import { Folder, CheckSquare, Users } from "lucide-react";
+import { Folder, CheckSquare, Users, BarChart3 } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { useAuth } from "@/contexts/auth-context";
 
 export function MobileNav() {
   const [location] = useLocation();
+  const { user } = useAuth();
 
-  const navItems = [
-    { path: "/dashboard", icon: Folder, label: "Projects" },
-    { path: "/tasks", icon: CheckSquare, label: "Tasks" },
-    { path: "/team", icon: Users, label: "Team" },
-  ];
+  const navItems = user?.isStakeholderOnly 
+    ? [ { path: "/stakeholder-dashboard", icon: BarChart3, label: "Stakeholder" } ]
+    : [
+        { path: "/dashboard", icon: Folder, label: "Projects" },
+        { path: "/stakeholder-dashboard", icon: BarChart3, label: "Stakeholder" },
+        { path: "/tasks", icon: CheckSquare, label: "Tasks" },
+        { path: "/team", icon: Users, label: "Team" },
+      ];
 
   return (
     <nav className="md:hidden bg-card border-b border-border">

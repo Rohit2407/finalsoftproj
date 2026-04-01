@@ -57,7 +57,7 @@ export function CreateTaskModal({
 
   const createTaskMutation = useMutation({
     mutationFn: (taskData: any) =>
-      apiRequest("POST", `/projects/${projectId}/tasks/`, taskData),
+      apiRequest("POST", `/tasks`, { ...taskData, projectId: Number(projectId) }),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: [`/projects/${projectId}/tasks/`],

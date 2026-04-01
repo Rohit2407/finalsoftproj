@@ -74,7 +74,7 @@ export function TaskCard({ task, onClick }: { task: Task; onClick?: () => void }
                 title={user.username}
                 className="w-5 h-5 bg-gradient-to-tr from-violet-500 to-indigo-600 rounded-full flex items-center justify-center text-white text-[8px] font-extrabold border border-card shadow-sm"
               >
-                {user.username.substring(0, 2).toUpperCase()}
+                {(user?.username || "??").substring(0, 2).toUpperCase()}
               </div>
             ))}
           </div>

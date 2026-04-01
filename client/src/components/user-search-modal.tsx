@@ -46,10 +46,10 @@ export function UserSearchModal({ open, onClose, projectId, projectName, onSucce
   });
 
   const inviteUserMutation = useMutation({
-    mutationFn: (userData: { user_id: number; role: string; project_id: number }) =>
+    mutationFn: (userData: { userId: number; role: string; projectId: number }) =>
       apiRequest("POST", `/projects/${projectId}/members`, userData),
-    onSuccess: (_, { user_id }) => {
-      setInvitedUsers(prev => new Set(prev).add(user_id));
+    onSuccess: (_, { userId }) => {
+      setInvitedUsers(prev => new Set(prev).add(userId));
       queryClient.invalidateQueries({ queryKey: [`/projects/${projectId}/members`] });
       onSuccess?.("User invited successfully");
     },
@@ -79,15 +79,15 @@ export function UserSearchModal({ open, onClose, projectId, projectName, onSucce
 
   const handleInviteUser = (userId: number) => {
     inviteUserMutation.mutate({
-      user_id: userId,
+      userId: userId,
       role: selectedRole,
-      project_id: parseInt(projectId),
+      projectId: parseInt(projectId),
     });
   };
 
   const users = (searchResults as User[]) || [];
   const members = (currentMembers as any[]) || [];
-  const memberUserIds = new Set(members.map(m => m.user_id));
+  const memberUserIds = new Set(members.map(m => m.userId));
 
   if (!open) return null;
 
@@ -166,7 +166,7 @@ export function UserSearchModal({ open, onClose, projectId, projectName, onSucce
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 bg-gradient-to-tr from-violet-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0">
-                          {user.username.substring(0, 2).toUpperCase()}
+                          {(user.username || "??").substring(0, 2).toUpperCase()}
                         </div>
 
                         <div className="flex-1 min-w-0">

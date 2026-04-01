@@ -5,10 +5,8 @@ interface User {
   id: number;
   email: string;
   username: string;
-  company_id?: number;
-  account_type: "work" | "personal";
-  is_company_admin: boolean;
-  needs_password_change: boolean;
+  fullName?: string;
+  isStakeholderOnly?: boolean;
 }
 
 interface AuthContextType {
@@ -32,51 +30,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const checkAuth = async () => {
     try {
-      const token = localStorage.getItem("access_token");
-      if (token) {
-        const response = await api.get("/users/me");
-        setUser(response.data);
-      }
+      const response = await api.get("/me");
+      setUser(response.data);
     } catch (error) {
       console.error("Auth check failed:", error);
-      localStorage.removeItem("access_token");
+      setUser(null);
     } finally {
       setLoading(false);
     }
   };
 
   const login = async (username: string, password: string) => {
-    const formData = new URLSearchParams();
-    formData.append('username', username);
-    formData.append('password', password);
-
-    const response = await api.post("/users/login", formData, {
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      }
-    });
-    
-    // Store token in localStorage
-    localStorage.setItem("access_token", response.data.access_token);
-    
-    // Fetch the user information
-    await checkAuth();
+    // Express backend expects email instead of username, but form sends username fields
+    const response = await api.post("/login", { email: username, password });
+    setUser(response.data);
   };
 
   const register = async (userData: any) => {
-    const response = await api.post("/users/register", userData);
+    // Map to Express register schema (email, password, confirmPassword, username, fullName)
+    const payload = {
+      email: userData.email || userData.username, // Assuming form has email now, or fallback
+      username: userData.username,
+      fullName: userData.fullName || userData.username,
+      password: userData.password,
+      confirmPassword: userData.password // Auto-confirm if form lacks it
+    };
+    const response = await api.post("/register", payload);
     setUser(response.data);
-    // After registering, force a login to get the JWT token
-    await login(userData.username, userData.password);
   };
 
   const changePassword = async (password: string) => {
-    await api.post("/users/change-password", { password, username: user?.username, email: user?.email });
-    await checkAuth(); // Refresh user state
+    // Not implemented in express routes yet, but preserving interface
+    await api.post("/change-password", { password });
   };
 
-  const logout = () => {
-    localStorage.removeItem("access_token");
+  const logout = async () => {
+    try {
+      await api.post("/logout");
+    } catch (e) {
+      console.error("Logout error", e);
+    }
     setUser(null);
   };
 

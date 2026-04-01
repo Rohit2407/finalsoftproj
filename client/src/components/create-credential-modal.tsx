@@ -23,7 +23,7 @@ export function CreateCredentialModal({ open, onClose, projectId, projectName }:
   const { toast } = useToast();
 
   const createMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("POST", `/projects/${projectId}/members/create-credential`, data),
+    mutationFn: (data: any) => apiRequest("POST", `/team/credentials`, { ...data, projectId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/projects/${projectId}/members`] });
       toast({
