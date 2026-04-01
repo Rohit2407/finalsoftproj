@@ -11,7 +11,7 @@ cache:
   paths:
     - .cache/pip
     - .npm
-    - node_modules/
+    - .npm
     - backend/venv/
 
 # --- Build Stage ---
@@ -20,6 +20,7 @@ build-frontend:
   image: node:20-alpine
   script:
     - echo "Building Frontend Client..."
+    - rm -rf node_modules package-lock.json
     - npm install
     - npm run build
   artifacts:
