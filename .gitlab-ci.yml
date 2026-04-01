@@ -34,7 +34,7 @@ build-backend:
     - echo "Setting up Backend Environment..."
     - cd backend
     - python -m venv venv
-    - source venv/bin/activate
+    - . venv/bin/activate
     - pip install -r requirements.txt
   artifacts:
     paths:
@@ -59,7 +59,7 @@ test-backend:
     - build-backend
   script:
     - cd backend
-    - source venv/bin/activate
+    - . venv/bin/activate
     - echo "Running backend tests using pytest"
     # Fallback to a dry-run test if no test suite
     - python -m unittest discover -s . -p "test_*.py" || echo "Test step finished"
